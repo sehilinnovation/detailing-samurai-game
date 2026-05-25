@@ -712,6 +712,7 @@
       outline: none;
       transition: border-color 0.2s;
       -webkit-appearance: none;
+      appearance: none;
     }
 
     .form-input:focus {
@@ -1031,8 +1032,8 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="inp-phone">Phone Number</label>
-        <input class="form-input" id="inp-phone" type="tel" placeholder="e.g. 0501234567" autocomplete="tel"
-          inputmode="numeric" />
+        <input class="form-input" id="inp-phone" type="tel" placeholder="e.g. 9876543210" autocomplete="tel"
+          inputmode="numeric" maxlength="10" />
       </div>
       <button class="btn-submit" id="submitBtn">Let's Play &#9654;</button>
       <div class="submit-status" id="submitStatus"></div>
@@ -1165,8 +1166,9 @@
       const name = document.getElementById('inp-name').value.trim();
       const phone = document.getElementById('inp-phone').value.trim();
 
-      if (!name) { showStatus('Please enter your name.', 'error'); return; }
-      if (!phone) { showStatus('Please enter your phone number.', 'error'); return; }
+      if (!name)                   { showStatus('Please enter your full name.', 'error'); return; }
+      if (!phone)                  { showStatus('Please enter your phone number.', 'error'); return; }
+      if (!/^\d{10}$/.test(phone)) { showStatus('Phone number must be exactly 10 digits.', 'error'); return; }
 
       submitBtn.disabled = true;
       showStatus('Saving your details…', '');
@@ -1663,18 +1665,40 @@
     }
 
     // ── Scratch Card System ──────────────────────────────────
-    const PRIZES = [
-      { icon: '🌸', name: '10ml Perfume', winner: true },
-      { icon: '🧴', name: 'Microfiber Cloth', winner: true },
-      { icon: '🌀', name: 'Free Vacuum\nNext Wash', winner: true },
-      { icon: '💵', name: '₹50 Cash Back', winner: true },
-      { icon: '✨', name: 'Dashboard Polish\nNext Wash', winner: true },
-      { icon: '🛡️', name: '30% Off\nCeramic Coating', winner: true },
-      { icon: '🗝️', name: 'Samurai Keychain', winner: true },
-      { icon: '😔', name: 'Sorry! No Gift\nThis Time', winner: false },
-      { icon: '🧢', name: 'Samurai Cap', winner: true },
-      { icon: '🚗', name: 'Remote Control Car', winner: true },
+    const DEFAULT_PRIZES = [
+      { icon: '🌸', name: '10ml Perfume' },
+      { icon: '🧴', name: 'Microfiber Cloth' },
+      { icon: '🌀', name: 'Free Vacuum Next Wash' },
+      { icon: '💵', name: '₹50 Cash Back' },
+      { icon: '✨', name: 'Dashboard Polish Next Wash' },
+      { icon: '🛡️', name: '30% Off Ceramic Coating' },
+      { icon: '🗝️', name: 'Samurai Keychain' },
+      { icon: '🧢', name: 'Samurai Cap' },
+      { icon: '🚗', name: 'Remote Control Car' },
     ];
+
+    async function loadPrizes() {
+      const LOSER = { icon: '😔', name: 'Sorry! No Gift\nThis Time', winner: false, row: null };
+
+      // Try Google Sheets
+      if (SHEET_URL && SHEET_URL !== 'YOUR_APPS_SCRIPT_URL_HERE') {
+        try {
+          const res  = await fetch(`${SHEET_URL}?action=getPrizes`);
+          const data = await res.json();
+          if (data.prizes && Array.isArray(data.prizes) && data.prizes.length === 9) {
+            // quantity > 0 = real prize; quantity = 0 = sorry card
+            const cards = data.prizes.map(p => p.quantity > 0
+              ? { icon: p.icon, name: p.name, winner: true,  row: p.row }
+              : { ...LOSER }
+            );
+            return [...cards, LOSER];
+          }
+        } catch(_) {}
+      }
+
+      // Fallback: built-in defaults (all winner, no quantity tracking)
+      return [...DEFAULT_PRIZES.map(p => ({ ...p, winner: true, row: null })), LOSER];
+    }
 
     let scratchDone = false;
 
@@ -1682,22 +1706,22 @@
       const gameScr = $('gameScreen');
       const scratchScr = $('scratchScreen');
       gameScr.classList.add('fade-out');
-      setTimeout(() => {
+      setTimeout(async () => {
         gameScr.classList.remove('active', 'fade-out');
         scratchScr.classList.add('active', 'fade-in');
         setTimeout(() => scratchScr.classList.remove('fade-in'), 500);
-        buildCards();
+        await buildCards();
       }, 450);
     }
 
-    function buildCards() {
+    async function buildCards() {
       const grid = $('cardsGrid');
       grid.innerHTML = '';
       scratchDone = false;
       $('prizeBanner').className = 'prize-banner';
       $('playAgainBtn').className = '';
 
-      const prizes = [...PRIZES].sort(() => Math.random() - 0.5);
+      const prizes = (await loadPrizes()).sort(() => Math.random() - 0.5);
 
       prizes.forEach((prize, i) => {
         const item = document.createElement('div');
@@ -1803,11 +1827,11 @@
         if (data[i] < 128) cleared++;
       }
       if (cleared / (canvas.width * canvas.height) > 0.38) {
-        revealChosenCard(item, canvas, prize);
+        revealChosenCard(item, canvas, prize); // async, fire and forget
       }
     }
 
-    function revealChosenCard(item, canvas, prize) {
+    async function revealChosenCard(item, canvas, prize) {
       if (scratchDone) return;
       scratchDone = true;
 
@@ -1816,10 +1840,23 @@
       setTimeout(() => { canvas.style.display = 'none'; }, 380);
       item.classList.add('scratched');
 
+      // If winner, try to claim a gift from the sheet
+      let finalPrize = prize;
+      if (prize.winner && prize.row && SHEET_URL && SHEET_URL !== 'YOUR_APPS_SCRIPT_URL_HERE') {
+        try {
+          const res  = await fetch(`${SHEET_URL}?action=claimGift&row=${prize.row}`);
+          const data = await res.json();
+          if (!data.claimed) {
+            // Prize ran out between page load and scratch — show sorry
+            finalPrize = { icon: '😔', name: 'Sorry! This Gift\nJust Ran Out', winner: false };
+          }
+        } catch(_) { /* network error — allow prize (fail open) */ }
+      }
+
       // Prize banner
-      const isWinner = prize.winner;
-      $('prizeBannerIcon').textContent = prize.icon;
-      $('prizeBannerName').textContent = prize.name.replace('\n', ' ');
+      const isWinner = finalPrize.winner;
+      $('prizeBannerIcon').textContent = finalPrize.icon;
+      $('prizeBannerName').textContent = finalPrize.name.replace('\n', ' ');
       $('prizeBannerClaim').textContent = isWinner
         ? 'Show this screen to our team to claim your prize! One claim per visit.'
         : 'Better luck next time! Come back on your next visit.';
