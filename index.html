@@ -1164,7 +1164,7 @@
 
     // Test shortcut: ?test in URL skips registration + game and goes straight to scratch cards
     if (new URLSearchParams(window.location.search).has('test')) {
-      setTimeout(showScratchScreen, 100);
+      setTimeout(showScratchScreen, 200);
     }
 
     submitBtn.addEventListener('click', async () => {
@@ -1682,8 +1682,15 @@
       { icon: '🚗', name: 'Remote Control Car' },
     ];
 
+    const IS_TEST = new URLSearchParams(window.location.search).has('test');
+
     async function loadPrizes() {
       const LOSER = { icon: '😔', name: 'Sorry! No Gift\nThis Time', winner: false, row: null };
+
+      // In test mode, skip sheet and use all defaults so every prize is visible
+      if (IS_TEST) {
+        return [...DEFAULT_PRIZES.map(p => ({ ...p, winner: true, row: null })), LOSER];
+      }
 
       // Try Google Sheets
       if (SHEET_URL && SHEET_URL !== 'YOUR_APPS_SCRIPT_URL_HERE') {
