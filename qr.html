@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detailing Samurai — QR Code</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@600&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #070707;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      font-family: 'Rajdhani', sans-serif;
+    }
+    .logo { width: 120px; mix-blend-mode: screen; margin-bottom: 12px; }
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      letter-spacing: 0.1em;
+      background: linear-gradient(180deg, #e8e8e8, #888);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+    }
+    .sub { color: #e01515; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 36px; }
+    .qr-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 0 60px rgba(224,21,21,0.4);
+      margin-bottom: 28px;
+    }
+    .url-label {
+      font-size: 0.75rem;
+      color: #555;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .url-value {
+      font-size: 0.85rem;
+      color: #e01515;
+      word-break: break-all;
+      text-align: center;
+      max-width: 320px;
+    }
+    .instruction {
+      margin-top: 32px;
+      max-width: 360px;
+      text-align: center;
+      color: #555;
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+    .instruction strong { color: #888; }
+  </style>
+</head>
+<body>
+
+  <img class="logo" src="logo.jpeg" alt="Detailing Samurai" onerror="this.style.display='none'" />
+  <h1>Detailing Samurai</h1>
+  <div class="sub">Scan to Play</div>
+
+  <div class="qr-box" id="qrcode"></div>
+
+  <div class="url-label">Game URL</div>
+  <div class="url-value" id="urlDisplay"></div>
+
+  <div class="instruction">
+    <strong>Print this page</strong> or display it on a screen in your shop.<br />
+    Customers scan the QR code to open the game on their phone.
+  </div>
+
+<script>
+  // Auto-detect the game URL (same domain, index.html)
+  const gameUrl = window.location.href.replace('qr.html', 'index.html');
+  document.getElementById('urlDisplay').textContent = gameUrl;
+
+  new QRCode(document.getElementById('qrcode'), {
+    text: gameUrl,
+    width: 256,
+    height: 256,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+</script>
+</body>
+</html>
