@@ -1162,6 +1162,11 @@
     const submitBtn = document.getElementById('submitBtn');
     const submitStatus = document.getElementById('submitStatus');
 
+    // Test shortcut: ?test in URL skips registration + game and goes straight to scratch cards
+    if (new URLSearchParams(window.location.search).has('test')) {
+      setTimeout(showScratchScreen, 100);
+    }
+
     submitBtn.addEventListener('click', async () => {
       const name = document.getElementById('inp-name').value.trim();
       const phone = document.getElementById('inp-phone').value.trim();
